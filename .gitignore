@@ -1,0 +1,29 @@
+# Sensitive files - sprites and map images
+# These should be hosted on a private server or CDN
+outfits/
+map/
+monster/
+npc/
+
+# Data files (keep private)
+creaturesData.json
+creaturesData.php
+spawns.json
+spawns.xml
+
+# Development files
+creaturesData_example.json
+generate_creaturesData.ps1
+spawns_temp.json
+minimap_stream_*.lua
+update_outfits.php
+README_JSON.md
+readme.txt
+
+# Keep only these files public:
+# - index.htm
+# - map.js
+# - creaturesData.js (public version)
+# - libs/
+# - RIVALIA WATERMARK.webp
+

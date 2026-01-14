@@ -1,0 +1,222 @@
+<html>
+	<head>
+		<title>Your Server Map</title>
+		<link rel="stylesheet" href="libs/leaflet-0.7.3.css" />
+		<link rel="stylesheet" href="libs/MarkerCluster.Default.css" />
+		<link rel="stylesheet" href="libs/MarkerCluster.css" />
+		<link rel="stylesheet" href="libs/L.Control.Zoomslider.css" />
+		<link rel="stylesheet" href="libs/chosen.min.css" />
+		<!--[if lte IE 8]>
+			<link rel="stylesheet" href="lib/L.Control.Zoomslider.ie.css" />
+		<![endif]-->
+		<link rel="stylesheet" href="libs/leaflet.label.css" /> 
+		<link rel="stylesheet" href="libs/bootstrap-3.3.2.min.css">
+		<style>
+			html, body {
+				margin: 0;
+				padding: 0;
+				width: 100%;
+				height: 100%;
+				overflow: hidden;
+				background: black;
+			}
+			#map {
+				width: 100vw !important;
+				height: 100vh !important;
+				position: absolute !important;
+				top: 0 !important;
+				left: 0 !important;
+				z-index: 1;
+			}
+			.leaflet-container {
+				background: black !important;
+			}
+			img { 
+				image-rendering: optimizeSpeed; /* NO SMOOTHING*/
+				image-rendering: -moz-crisp-edges;/* Firefox*/
+				image-rendering: -o-crisp-edges;/* Opera*/
+				-ms-interpolation-mode: nearest-neighbor; /* IE8+ */
+				image-rendering: pixelated;
+			}
+			fieldset {
+				background: rgba(0, 0, 0, 0.75) !important;
+				border: 1px solid rgba(255, 255, 255, 0.2) !important;
+				border-radius: 5px;
+				padding: 10px;
+				margin-bottom: 10px;
+				color: #fff !important;
+			}
+			fieldset * {
+				color: #fff !important;
+			}
+			#floorLevel {
+				background: rgba(255, 255, 255, 0.95) !important;
+				color: #333 !important;
+				font-weight: bold !important;
+				font-size: 14px !important;
+				padding: 5px !important;
+				border: 2px solid rgba(255, 255, 255, 0.5) !important;
+			}
+			.input-group-addon {
+				background: rgba(255, 255, 255, 0.9) !important;
+				color: #333 !important;
+				font-weight: bold !important;
+				border: 2px solid rgba(255, 255, 255, 0.5) !important;
+			}
+			legend {
+				color: #fff !important;
+				border: none !important;
+				padding: 0 10px;
+				font-size: 14px;
+			}
+			.form-control, .btn, .input-group-addon {
+				background: rgba(255, 255, 255, 0.95) !important;
+				border-color: rgba(255, 255, 255, 0.3) !important;
+				color: #333 !important;
+			}
+			.btn {
+				color: #333 !important;
+			}
+			fieldset label, fieldset .form-group label {
+				color: #fff !important;
+				font-weight: bold !important;
+				text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9) !important;
+			}
+			fieldset {
+				color: #fff !important;
+			}
+			fieldset > *:not(.form-control):not(.btn):not(.input-group-addon):not(select):not(option) {
+				color: #fff !important;
+			}
+			fieldset > *:not(.form-control):not(.btn):not(.input-group-addon) {
+				text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
+			}
+			#floorLevel {
+				background: rgba(255, 255, 255, 0.95) !important;
+				color: #000 !important;
+				font-weight: bold !important;
+				font-size: 15px !important;
+				padding: 8px !important;
+				border: 2px solid rgba(255, 255, 255, 0.8) !important;
+				border-radius: 4px !important;
+			}
+			#floorLevel option {
+				background: #fff !important;
+				color: #000 !important;
+				font-weight: bold !important;
+			}
+			.input-group-addon {
+				background: rgba(255, 255, 255, 0.95) !important;
+				color: #333 !important;
+				font-weight: bold !important;
+				font-size: 14px !important;
+				border: 2px solid rgba(255, 255, 255, 0.8) !important;
+				padding: 8px 12px !important;
+			}
+			legend {
+				font-weight: bold !important;
+				text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9) !important;
+			}
+		</style>
+		<script src="libs/byte64.js"></script>
+		<script src="libs/jquery-1.11.2.min.js"></script>
+		<script src="libs/leaflet-0.7.3.js"></script>
+		<script src="libs/leaflet.markercluster.js"></script>
+		<script src="libs/L.Control.Zoomslider.js"></script>
+		<script src="libs/leaflet.label.js"></script>
+		<script src="libs/chosen.jquery.min.js"></script>
+		<script src="libs/convex_hull.js"></script>
+	</head>
+	<body style="margin: 0; padding: 0; overflow: hidden;">
+		<div id="streamStatus" style="position: absolute; top: 10px; left: 10px; font-size:18px; color: #fff; background: rgba(0, 0, 0, 0.7); padding: 5px 10px; border-radius: 3px; z-index: 1000;">Waiting for server stream...</div>
+		<div id="map" style="width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0;"></div>
+		<div id="watermark" style="position: absolute; bottom: 20px; right: 20px; z-index: 500; opacity: 0.85; pointer-events: none;">
+			<img src="RIVALIA WATERMARK.webp" alt="RIVALIA" style="max-width: 200px; height: auto;">
+		</div>
+		<div style="position: absolute; top: 10px; right: 10px; width: 300px; z-index: 1000;">
+					<fieldset>
+						<legend style="font-size: 16px;">Choose level</legend>
+						<form class="form-inline" onsubmit="return false;">
+							<button onclick="Map.setFloor(Map.getFloor()+1)" type="submit" class="btn btn-default" style="font-weight: bold; font-size: 18px; padding: 8px 14px; min-width: 40px;">-</button>
+							<div class="input-group">
+								<div class="input-group-addon">Floor</div>
+								<select id="floorLevel" class="form-control">
+									<option value="0">+7</option>
+									<option value="1">+6</option>
+									<option value="2">+5</option>
+									<option value="3">+4</option>
+									<option value="4">+3</option>
+									<option value="5">+2</option>
+									<option value="6">+1</option>
+									<option value="7">Ground</option>
+									<option value="8">-1</option>
+									<option value="9">-2</option>
+									<option value="10">-3</option>
+									<option value="11">-4</option>
+					<option value="12">-5</option>
+					<option value="13">-6</option>
+					<option value="14">-7</option>
+					<option value="15">-8</option>
+				</select>
+			</div>
+			<button onclick="Map.setFloor(Map.getFloor()-1)" type="submit" class="btn btn-default" style="font-weight: bold; font-size: 16px; padding: 6px 12px;">+</button>
+		</form>
+	</fieldset>
+	<!--
+	<fieldset>
+		<legend>Fast navigation</legend>
+		<a href="javascript:void(0)" onclick="Map.setCenter({x: 32350, y: 32228, z: 7}, false)">Example link to Thais depot</a>
+	</fieldset>
+	-->
+	<fieldset>
+		<legend>Monster search</legend>
+		<span style="color: #fff !important; font-weight: bold; text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);">Name:</span> <select id="monsterSearch" multiple></select>
+		<button class="btn" onclick="CreaturesMap.monsterSearch()">Search monster</button>
+		<div style="clear:both"></div>
+		<div id="monsterSearchResults"></div>
+	</fieldset>
+	<fieldset>
+		<legend>NPC search</legend>
+		<span style="color: #fff !important; font-weight: bold; text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);">Name:</span> <select id="npcSearch"></select>
+		<button class="btn" onclick="CreaturesMap.npcSearch()">Search NPC</button>
+	</fieldset>
+	<fieldset id="followPlayerMenu">
+		<legend>Follow player menu</legend>
+		<div id="followStatus"></div><br />
+		<form class="form-inline" id="searchForm">
+			<div class="form-group">
+				<label for="searchPlayerName">Search:</label>
+				<input type="text" class="form-control" id="searchPlayerName" placeholder="Player Name">
+			</div>
+			<button type="submit" class="btn btn-default">Search</button>
+		</form>
+		<ul id="searchResults">
+		</ul>
+		</fieldset>
+		</div>
+	<!-- map.js must be loaded after <div id="map"> element -->
+	<script src="creaturesData.js"></script>
+	<script src="map.js"></script>
+<style>.leaflet-div-icon
+{
+	background: transparent;
+	font-size:16px;
+	color: #30a33b;
+	font-weight: bold;
+	border: none;
+	text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+	text-align:center;
+	z-index: 999999999 !important;
+}
+.sprite-icon {
+	background: transparent !important;
+	border: none !important;
+	overflow: visible !important;
+}
+.sprite-icon div {
+	display: block;
+	overflow: visible !important;
+}
+</style>
+</body>
+</html>
